@@ -1,0 +1,98 @@
+repos:
+  - repo: local
+    hooks:
+      # ────────────── MCP-Bitrix-True ──────────────
+      - id: lint-mcp
+        name: "Lint MCP (ruff + black)"
+        language: system
+        entry: docker
+        args:
+          - compose
+          - run
+          - --rm
+          - mcp-bitrix-true-langgraph
+          - bash
+          - -c
+          - "ruff check . && black --check ."
+        pass_filenames: false
+
+      - id: tests-mcp
+        name: "Pytest MCP"
+        language: system
+        entry: docker
+        args:
+          - compose
+          - run
+          - --rm
+          - -e
+          - PYTHONPATH=.
+          - mcp-bitrix-true-langgraph
+          - pytest
+          - /app/mcp-tests
+          - -q
+        pass_filenames: false
+
+      - id: types-mcp
+        name: "Mypy MCP (static types)"
+        language: system
+        entry: docker
+        args:
+          - compose
+          - run
+          - --rm
+          - -e
+          - PYTHONPATH=.
+          - mcp-bitrix-true-langgraph
+          - mypy
+          - --config-file
+          - /app/mypy.ini
+          - app
+        pass_filenames: false
+
+      # ────────────── LangChain Bot ──────────────
+      - id: lint-bot
+        name: "Lint Bot (ruff + black)"
+        language: system
+        entry: docker
+        args:
+          - compose
+          - run
+          - --rm
+          - langchain-bot
+          - bash
+          - -c
+          - "ruff check . && black --check ."
+        pass_filenames: false
+
+      - id: tests-bot
+        name: "Pytest Bot"
+        language: system
+        entry: docker
+        args:
+          - compose
+          - run
+          - --rm
+          - -e
+          - PYTHONPATH=.
+          - langchain-bot
+          - pytest
+          - /app/tests
+          - -q
+        pass_filenames: false
+
+      - id: types-bot
+        name: "Mypy Bot (static types)"
+        language: system
+        entry: docker
+        args:
+          - compose
+          - run
+          - --rm
+          - -e
+          - PYTHONPATH=.
+          - langchain-bot
+          - mypy
+          - --config-file
+          - /app/pyproject.toml
+          - app
+        pass_filenames: false 

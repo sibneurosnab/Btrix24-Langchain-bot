@@ -1,0 +1,7 @@
+pytest
+pytest-cov
+ruff
+black
+mypy
+pre-commit
+pydantic[mypy]==2.7.2

@@ -1,0 +1,2 @@
+runs_total,ttft_p50,ttft_p95,ttft_p99,ttft_p99_9,ttft_max,ttl_p50,ttl_p95,ttl_p99,ttl_p99_9,ttl_max,agent_step_p50_overall,agent_step_p95_overall,agent_step_p99_overall,agent_step_max_overall,agent_step_p95_tools,agent_step_p95_no_tools,share_with_tools
+31,3296.76,6714.19,11037.70,12498.23,12660.51,6052.81,11879.28,13589.10,14236.00,14307.88,1529.66,7279.76,8255.73,8376.91,7657.14,6470.17,0.48

@@ -1,0 +1,10 @@
+-r requirements.txt
+ruff
+black
+mypy
+pytest
+pytest-asyncio
+pytest-cov
+pytest-mock
+pydantic[mypy]
+pre-commit 

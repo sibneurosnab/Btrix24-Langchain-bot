@@ -1,0 +1,6 @@
+.env
+.venv
+.cursor
+.ruff_cache
+langchain_bot/app/__pycache__
+/mcp-bitrix-true/docs/DEV

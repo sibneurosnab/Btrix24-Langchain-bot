@@ -1,0 +1,8 @@
+fastmcp==2.10.2
+uvicorn[standard]==0.34.3
+httpx==0.28.1
+requests==2.32.4
+typing-extensions==4.14.0
+pydantic-settings==2.10.1
+starlette>=0.27
+mutagen==1.47.0

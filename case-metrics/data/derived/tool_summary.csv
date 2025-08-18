@@ -1,0 +1,8 @@
+tool,n,p50_ms,p95_ms,p99_ms,success_rate
+get_deal_activities,3,879.53,902.12,904.13,1.00
+get_deal_details,3,925.72,987.72,993.23,1.00
+get_deal_list,2,977.54,993.00,994.38,1.00
+get_deal_timeline_comments,3,999.92,1858.51,1934.83,1.00
+get_lead_details,2,953.31,978.23,980.45,1.00
+get_lead_list,1,956.56,956.56,956.56,1.00
+get_manager_report,1,8181.70,8181.70,8181.70,1.00

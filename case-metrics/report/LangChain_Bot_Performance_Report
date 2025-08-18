@@ -1,0 +1,120 @@
+# LangChain Bot — отчёт по метрикам производительности
+
+---
+**Версия отчёта:** {{REPORT_VERSION}}  
+**Диапазон тестов:** {{DATE_FROM}} – {{DATE_TO}}  
+**Кол-во прогонов:** {{RUNS_TOTAL}}  
+**Модель:** {{MODEL_NAME}}  
+**Потоковая выдача:** {{STREAMING_ENABLED_HUMAN}}  
+**Окружение (среда/инфраструктура):** {{ENV_DESC}}  
+**Нагрузка:** {{LOAD_PROFILE}}  
+**Датасет запросов:** {{DATASET_DESC}} (анонимизировано={{ANONYMIZED}})
+{% if BACKEND_COMMIT != 'n/a' or FRONTEND_COMMIT != 'n/a' %}**Коммиты:** backend {{BACKEND_COMMIT}}, frontend {{FRONTEND_COMMIT}}  {% endif %}
+---
+
+## TL;DR (резюме)
+- **TTFT p95:** {{TTFT_P95_H}} • **TTLT p95:** {{TTL_P95_H}} • **Agent step p95:** {{STEP_P95_H}}  
+- **Steps/run p50:** {{STEPS_P50}} • **Steps/run p95:** {{STEPS_P95}}
+- **С инструментами:** TTFT p95 {{TTFT_P95_TOOLS_H}}, TTLT p95 {{TTL_P95_TOOLS_H}}  
+- **Без инструментов:** TTFT p95 {{TTFT_P95_NO_TOOLS_H}}, TTLT p95 {{TTL_P95_NO_TOOLS_H}}  
+{% if ONE_SENTENCE_FINDING %}Краткая интерпретация: {{ONE_SENTENCE_FINDING}}.{% endif %}
+
+---
+
+## Определения метрик
+- **TTFT (Time To First Token):** `t_first_token_sent - t_request_received`.
+- **TTLT (Time To Last Token, end-to-end):** `t_last_token_sent - t_request_received`. Это не time-to-live.
+- **Agent step time:** длительность одной итерации агента (LLM-вызов); агрегируем **p95** по всем шагам.
+- **Steps per run:** число итераций агента на один пользовательский запрос.
+- **Сегментация:** `tools_used` принимает значения `true`/`false` (был ли хотя бы один вызов инструмента/Bitrix24).
+
+---
+
+## Основные метрики
+
+### Итог по всем прогонам
+| Метрика            | p50     | p95     | p99     | p99.9   | max     | Примечание |
+|--------------------|---------|---------|---------|---------|---------|------------|
+| **TTFT**           | {{TTFT_P50}} | {{TTFT_P95}} | {{TTFT_P99}} | {{TTFT_P99_9}} | {{TTFT_MAX}} | мс |
+| **TTLT**           | {{TTL_P50}}  | {{TTL_P95}}  | {{TTL_P99}}  | {{TTL_P99_9}}  | {{TTL_MAX}}  | мс |
+| **Agent step**     | {{STEP_P50}} | {{STEP_P95}} | {{STEP_P99}} | –       | {{STEP_MAX}} | мс |
+| **Steps/run**      | {{STEPS_P50}}| {{STEPS_P95}}| –       | –       | {{STEPS_MAX}}| шагов |
+
+### Сегментация: с инструментами vs без
+| Сегмент            | N   | TTFT p50 | TTFT p95 | TTLT p50 | TTLT p95 | Agent step p95 | Steps/run p50 | Steps/run p95 |
+|--------------------|----:|---------:|---------:|--------:|--------:|---------------:|--------------:|--------------:|
+| **С инструментами**| {{N_TOOLS}}     | {{TTFT_P50_TOOLS}} | {{TTFT_P95_TOOLS}} | {{TTL_P50_TOOLS}} | {{TTL_P95_TOOLS}} | {{STEP_P95_TOOLS}} | {{STEPS_P50_TOOLS}} | {{STEPS_P95_TOOLS}} |
+| **Без инструментов**| {{N_NO_TOOLS}} | {{TTFT_P50_NO_TOOLS}} | {{TTFT_P95_NO_TOOLS}} | {{TTL_P50_NO_TOOLS}} | {{TTL_P95_NO_TOOLS}} | {{STEP_P95_NO_TOOLS}} | {{STEPS_P50_NO_TOOLS}} | {{STEPS_P95_NO_TOOLS}} |
+
+---
+
+## Качество и устойчивость
+| Показатель                           | Значение |
+|-------------------------------------|---------:|
+| Ошибки инструментов (recoverable)   | {{TOOL_ERRORS}} |
+| Таймауты LLM                        | {{LLM_TIMEOUTS}} |
+| Таймауты инструментов               | {{TOOL_TIMEOUTS}} |
+| Повторные попытки (retry)           | {{RETRIES}} |
+
+{% if INCIDENTS_SUMMARY %}Краткий разбор инцидентов: {{INCIDENTS_SUMMARY}}.{% endif %}
+
+---
+
+## Визуализация
+
+**Распределение TTLT (мс)**  
+<img src="{{CHARTS.TTLT_DIST}}" alt="Распределение TTLT" width="600" height="400">
+
+**TTFT: сравнение сегментов**  
+<img src="{{CHARTS.TTFT_SEG}}" alt="TTFT: с/без инструментов" width="600" height="400">
+
+**Распределение «шагов на прогон»**  
+<img src="{{CHARTS.STEPS_HIST}}" alt="Шаги на прогон" width="600" height="400">
+
+**Доля прогонов с инструментами**  
+<img src="{{CHARTS.TOOLS_SHARE}}" alt="Доля с инструментами" width="600" height="400">
+
+**TTFT ECDF**  
+<img src="{{CHARTS.TTFT_ECDF}}" alt="ECDF TTFT" width="600" height="400">
+
+**TTLT ECDF**  
+<img src="{{CHARTS.TTLT_ECDF}}" alt="ECDF TTLT" width="600" height="400">
+
+---
+
+## Методология
+- **Сбор данных:** структурированные JSONL-логи (`operation ∈ {TTFT, TTLT, agent_step, steps_count, run_complete}`, поля: `ts, request_id, session_id, duration_ms, tools_used, step_index, steps`).
+- **TTFT:** первый непустой chunk в SSE-стриме.
+- **TTLT:** момент завершения стрима/последнего chunk.
+- **Agent step:** длительность одной LLM-итерации: от `on_chat_model_start` до `on_chat_model_end`.
+- **Сегментация:** `tools_used = true`, если был хотя бы один вызов инструмента (события `on_tool_*` или наличие `ToolMessage` в финальных сообщениях).
+- **Исключения из выборки:** {{EXCLUSIONS}}.
+- **Статистика:** p50/p95 рассчитаны на {{RUNS_TOTAL}} прогонах; шаговый p95 — по совокупности всех шагов.
+
+---
+
+## Воспроизводимость
+{% if BACKEND_COMMIT != 'n/a' or FRONTEND_COMMIT != 'n/a' %}- **Коммиты/теги:** backend {{BACKEND_COMMIT}}, frontend {{FRONTEND_COMMIT}}{% endif %}
+- **Конфиги:** `reproducibility/config_snapshot.yaml`
+- **Датасет запросов:** `data/derived/dataset_prompts.jsonl` (PII удалены)
+- **Сырые логи:** `data/raw/{{DATE}}_run_*.jsonl`
+- **Агрегаты:** `data/derived/runs_agg.csv`, `data/derived/steps_all.csv`
+
+---
+
+## Приложение A — схема логов (JSONL, пример строк)
+```json
+// пример
+{ "ts": "{{ISO_TS}}", "request_id": "r-001", "session_id": "s-001", "operation": "TTFT", "duration_ms": 482, "tools_used": false }
+{ "ts": "{{ISO_TS}}", "request_id": "r-001", "session_id": "s-001", "operation": "agent_step", "step_index": 1, "duration_ms": 1540 }
+{ "ts": "{{ISO_TS}}", "request_id": "r-001", "session_id": "s-001", "operation": "TTLT", "duration_ms": 2100, "steps": 1, "tools_used": false }
+```
+
+## Приложение B — агрегированная строка по запуску (CSV)
+```csv
+// пример
+date,request_id,tools_used,ttft_ms,ttl_ms,steps,agent_step_p95_ms
+{{DATE_ISO}},r-001,false,482,2100,1,1540
+```
+
+
